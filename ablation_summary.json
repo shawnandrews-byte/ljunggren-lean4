@@ -1,0 +1,26 @@
+{
+ "hint": {
+  "reps": 3,
+  "per_rep": [
+   20,
+   20,
+   22
+  ],
+  "mean": 20.7,
+  "union": 24,
+  "always": 16,
+  "total": 29
+ },
+ "nohint": {
+  "reps": 3,
+  "per_rep": [
+   4,
+   6,
+   8
+  ],
+  "mean": 6.0,
+  "union": 10,
+  "always": 3,
+  "total": 29
+ }
+}

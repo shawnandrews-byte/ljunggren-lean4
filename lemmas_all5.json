@@ -1,0 +1,258 @@
+[
+ {
+  "name": "sum_range_cast_zmod",
+  "stmt": "theorem sum_range_cast_zmod (p : ℕ) [Fact p.Prime] (f : ZMod p → ZMod p) :\n    ∑ k ∈ Finset.range p, f (k : ZMod p) = ∑ x : ZMod p, f x",
+  "hint": "Use Finset.sum_nbij' (fun k : ℕ => (k : ZMod p)) (fun x : ZMod p => x.val), then close the five side goals with simp / intro, using ZMod.val_lt, ZMod.val_cast_of_lt (needs k < p from Finset.mem_range) and ZMod.natCast_zmod_val."
+ },
+ {
+  "name": "sum_inv_sq_Ico",
+  "stmt": "theorem sum_inv_sq_Ico (p : ℕ) [Fact p.Prime] (hp : 5 ≤ p) :\n    ∑ k ∈ Finset.Ico 1 p, ((k : ZMod p))⁻¹ ^ 2 = 0",
+  "hint": "Apply sum_range_cast_zmod p with f := fun x => (x⁻¹)^2 to get the sum over Finset.range p equals ∑ x : ZMod p, (x⁻¹)^2, which is 0 by sum_inv_sq_zmod p hp. Split range p with (Finset.sum_range_add_sum_Ico _ (by omega : 1 ≤ p)).symm; the part over range 1 is simp, since 0⁻¹ ^ 2 = 0."
+ },
+ {
+  "name": "sum_inv_mul_inv_sub_Ico",
+  "stmt": "theorem sum_inv_mul_inv_sub_Ico (p : ℕ) [Fact p.Prime] (hp : 5 ≤ p) :\n    ∑ k ∈ Finset.Ico 1 p, ((k : ZMod p))⁻¹ * (((p - k : ℕ) : ZMod p))⁻¹ = 0",
+  "hint": "For k < p, ((p - k : ℕ) : ZMod p) = -k by Nat.cast_sub and ZMod.natCast_self. So each term is -(k⁻¹)^2. Use Finset.sum_congr, Finset.sum_neg_distrib and sum_inv_sq_Ico."
+ },
+ {
+  "name": "cast_factorial_div",
+  "stmt": "theorem cast_factorial_div (p k : ℕ) [Fact p.Prime] (hk1 : 1 ≤ k) (hk2 : k < p) :\n    (((p - 1).factorial / k : ℕ) : ZMod p) = ((p - 1).factorial : ZMod p) * ((k : ZMod p))⁻¹",
+  "hint": "k ∣ (p-1)! by Nat.dvd_factorial. Obtain c with (p-1)! = k * c, the quotient is c, and (k : ZMod p) ≠ 0 since p does not divide k (ZMod.natCast_eq_zero_iff, Nat.le_of_dvd). The exact name: ZMod.natCast_eq_zero_iff (a b : ℕ) : (a : ZMod b) = 0 ↔ b ∣ a. ZMod.natCast_zmod_eq_zero_iff_dvd does not exist. Do not rw [hc] where (p-1)! also appears inside c's definition; rather use hc via congrArg or exact_mod_cast hc.symm."
+ },
+ {
+  "name": "dvd_pair_sum",
+  "stmt": "theorem dvd_pair_sum (p : ℕ) [Fact p.Prime] (hp : 5 ≤ p) :\n    p ∣ ∑ k ∈ Finset.Ico 1 p, ((p - 1).factorial / k) * ((p - 1).factorial / (p - k))",
+  "hint": "Use (ZMod.natCast_eq_zero_iff _ _).mp. Push the cast through the sum and product, rewrite each factor with cast_factorial_div (for k and for p - k), factor out ((p-1)!)^2 with Finset.mul_sum, then use sum_inv_mul_inv_sub_Ico."
+ },
+ {
+  "name": "harmonic_eq_sum_Ico",
+  "stmt": "theorem harmonic_eq_sum_Ico (p : ℕ) (hp : 1 ≤ p) :\n    harmonic (p - 1) = ∑ k ∈ Finset.Ico 1 p, (k : ℚ)⁻¹",
+  "hint": "Mathlib has harmonic_eq_sum_Icc : harmonic n = ∑ i ∈ Finset.Icc 1 n, (↑i)⁻¹. Rewrite with it; then show Finset.Icc 1 (p - 1) = Finset.Ico 1 p by ext; simp only [Finset.mem_Icc, Finset.mem_Ico]; omega."
+ },
+ {
+  "name": "sum_inv_reflect",
+  "stmt": "theorem sum_inv_reflect (p : ℕ) :\n    ∑ k ∈ Finset.Ico 1 p, (k : ℚ)⁻¹ = ∑ k ∈ Finset.Ico 1 p, ((p - k : ℕ) : ℚ)⁻¹",
+  "hint": "Use `apply Finset.sum_nbij' (fun k => p - k) (fun k => p - k)`. It leaves exactly 5 goals in this order: (1) ∀ a ∈ s, p - a ∈ t; (2) ∀ a ∈ t, p - a ∈ s; (3) ∀ a ∈ s, p - (p - a) = a; (4) the same for t; (5) ∀ a ∈ s, (a:ℚ)⁻¹ = ((p - (p - a) : ℕ):ℚ)⁻¹. Each starts `intro k hk` with ONLY those two names. Goals 1-2: simp only [Finset.mem_Ico] at hk ⊢; omega. Goals 3-4: simp only [Finset.mem_Ico] at hk; then omega (use `show p - (p - k) = k` first). Goal 5: simp only [Finset.mem_Ico] at hk; have h : p - (p - k) = k := by omega; then `simp only [h]` or `rw [h]`."
+ },
+ {
+  "name": "two_mul_harmonic",
+  "stmt": "theorem two_mul_harmonic (p : ℕ) (hp : 1 ≤ p) :\n    2 * harmonic (p - 1) = ∑ k ∈ Finset.Ico 1 p, (p : ℚ) / ((k : ℚ) * ((p - k : ℕ) : ℚ))",
+  "hint": "rw [two_mul]; nth_rewrite 2 to use sum_inv_reflect: have h1 := harmonic_eq_sum_Ico p hp; have h2 := h1.trans (sum_inv_reflect p). calc 2 * harmonic (p-1) = harmonic (p-1) + harmonic (p-1) := two_mul _ ; then `by conv_lhs => rw [h1]` is fragile, so prefer congrArg₂ (· + ·) h1 h2; then ← Finset.sum_add_distrib and Finset.sum_congr rfl. Termwise: have hs : ((p - k : ℕ) : ℚ) = p - k := Nat.cast_sub hk.le; have k ≠ 0 and (p:ℚ) - k ≠ 0; rw [hs]; field_simp; ring."
+ },
+ {
+  "name": "factorial_sq_mul_harmonic",
+  "stmt": "theorem factorial_sq_mul_harmonic (p : ℕ) (hp : 1 ≤ p) :\n    (2 * ((p - 1).factorial : ℚ) ^ 2) * harmonic (p - 1) =\n      (p : ℚ) * ((∑ k ∈ Finset.Ico 1 p, ((p - 1).factorial / k) * ((p - 1).factorial / (p - k)) : ℕ) : ℚ)",
+  "hint": "The draft is nearly right. Keep everything up to the last rw. hne1 : (k:ℚ) ≠ 0 and hne2 : ((p-k:ℕ):ℚ) ≠ 0 are already proved in it: pass them directly as the second argument of Nat.cast_div."
+ },
+ {
+  "name": "dvd_num_of_mul_eq",
+  "stmt": "theorem dvd_num_of_mul_eq (q : ℚ) (D n t : ℤ) (h : (D : ℚ) * q = (n : ℚ) * (t : ℚ)) (hc : IsCoprime n D) :\n    n ∣ q.num",
+  "hint": "Multiply by q.den: D * q.num = n * t * q.den over ℤ (Rat.mul_den_eq_num, exact_mod_cast). So n ∣ D * q.num, and IsCoprime.dvd_of_dvd_mul_left finishes."
+ },
+ {
+  "name": "coprime_sq_two_factorial",
+  "stmt": "theorem coprime_sq_two_factorial (p : ℕ) [Fact p.Prime] (hp : 5 ≤ p) :\n    IsCoprime ((p : ℤ) ^ 2) (2 * ((p - 1).factorial : ℤ) ^ 2)",
+  "hint": "The draft is nearly right. Keep h2, hF, h1, h2'. Replace h3, h4 and the last line by: exact IsCoprime.pow_left (IsCoprime.mul_right h1 (IsCoprime.pow_right h2')). Exponents are implicit."
+ },
+ {
+  "name": "harmonic_key",
+  "stmt": "theorem harmonic_key (p : ℕ) [Fact p.Prime] (hp : 5 ≤ p) :\n    ∃ t : ℤ, ((2 * ((p - 1).factorial : ℤ) ^ 2 : ℤ) : ℚ) * harmonic (p - 1) = (((p : ℤ) ^ 2 : ℤ) : ℚ) * (t : ℚ)",
+  "hint": "obtain ⟨t, ht⟩ := dvd_pair_sum p hp. have h := factorial_sq_mul_harmonic p (by omega). rw [ht] at h BEFORE any push_cast. refine ⟨(t : ℤ), ?_⟩. push_cast at h ⊢. Then rw [h]; ring (or linear_combination h)."
+ },
+ {
+  "name": "wolstenholme_harmonic",
+  "stmt": "theorem wolstenholme_harmonic (p : ℕ) [Fact p.Prime] (hp : 5 ≤ p) :\n    (p : ℤ) ^ 2 ∣ (harmonic (p - 1)).num",
+  "hint": "obtain ⟨t, ht⟩ := harmonic_key p hp; exact dvd_num_of_mul_eq _ _ _ t ht (coprime_sq_two_factorial p hp)."
+ },
+ {
+  "name": "prod_expand",
+  "stmt": "theorem prod_expand (n : ℕ) :\n    ∃ a b : ℤ, (a : ℚ) = (n.factorial : ℚ) * harmonic n ∧\n      ∀ x : ℤ, ∃ c : ℤ, ∏ k ∈ Finset.range n, (x + ((k : ℤ) + 1)) = (n.factorial : ℤ) + a * x + b * x ^ 2 + c * x ^ 3",
+  "hint": "induction n with | zero => exact ⟨0, 0, by simp, fun x => ⟨0, by simp⟩⟩ | succ n ih => obtain ⟨a, b, ha, h⟩ := ih; refine ⟨(n.factorial : ℤ) + (n + 1) * a, a + (n + 1) * b, ?_, ?_⟩. First goal: push_cast; rw [ha, harmonic_succ, Nat.factorial_succ]; push_cast; have hn : (n : ℚ) + 1 ≠ 0 := by positivity; field_simp; try ring. Second goal: intro x; obtain ⟨c, hc⟩ := h x; refine ⟨b + (n + 1) * c + x * c, ?_⟩; rw [Finset.prod_range_succ, hc, Nat.factorial_succ]; push_cast; ring."
+ },
+ {
+  "name": "prod_neg_reflect",
+  "stmt": "theorem prod_neg_reflect (n : ℕ) (hn : Even n) :\n    ∏ k ∈ Finset.range n, (-((n : ℤ) + 1) + ((k : ℤ) + 1)) = (n.factorial : ℤ)",
+  "hint": "Reverse the product: rw [← Finset.prod_range_reflect]. The term at j becomes -(n+1) + (((n - 1 - j : ℕ) : ℤ) + 1) = -1 * ((j:ℤ) + 1) for j < n; prove it inside Finset.prod_congr rfl with: have hj := Finset.mem_range.mp hj; have e : ((n - 1 - j : ℕ) : ℤ) = n - 1 - j := by omega; rw [e]; ring. Then Finset.prod_mul_distrib, Finset.prod_const, Finset.card_range, hn.neg_one_pow, one_mul. Finally ← Finset.prod_range_add_one_eq_factorial and push_cast."
+ },
+ {
+  "name": "sq_dvd_linear_coeff",
+  "stmt": "theorem sq_dvd_linear_coeff (p : ℕ) [Fact p.Prime] (hp : 5 ≤ p) (a : ℤ)\n    (ha : (a : ℚ) = ((p - 1).factorial : ℚ) * harmonic (p - 1)) : (p : ℤ) ^ 2 ∣ a",
+  "hint": "obtain ⟨t, ht⟩ := harmonic_key p hp. have h : (2 * ((p - 1).factorial : ℤ) ^ 2) * a = (p : ℤ) ^ 2 * (t * ((p - 1).factorial : ℤ)) := by have h' : (((2 * ((p - 1).factorial : ℤ) ^ 2) * a : ℤ) : ℚ) = (((p : ℤ) ^ 2 * (t * ((p - 1).factorial : ℤ)) : ℤ) : ℚ) := by push_cast at ht ⊢; rw [ha]; linear_combination ((p - 1).factorial : ℚ) * ht. exact_mod_cast h'. Then exact (coprime_sq_two_factorial p hp).dvd_of_dvd_mul_left ⟨_, h⟩."
+ },
+ {
+  "name": "cube_dvd_prod_sub",
+  "stmt": "theorem cube_dvd_prod_sub (p : ℕ) [Fact p.Prime] (hp : 5 ≤ p) :\n    (p : ℤ) ^ 3 ∣ ∏ k ∈ Finset.range (p - 1), ((p : ℤ) + ((k : ℤ) + 1)) - ((p - 1).factorial : ℤ)",
+  "hint": "Write exactly these steps and NO others (no h1, h2, h3, no division by p, no casts to ℚ): obtain ⟨a, b, ha, h⟩ := prod_expand (p - 1); obtain ⟨s, hs⟩ := sq_dvd_linear_coeff p hp a ha; obtain ⟨c, hc⟩ := h p; obtain ⟨d, hd⟩ := h (-(p : ℤ)); have hev : Even (p - 1) := (Fact.out : p.Prime).even_sub_one (by omega); have hr := prod_neg_reflect (p - 1) hev; have e : ((p - 1 : ℕ) : ℤ) + 1 = p := by omega; rw [e] at hr; rw [hr] at hd; refine ⟨2 * s + c + d, ?_⟩; rw [hc]; linear_combination 2 * (p : ℤ) * hs - hd. The last line closes the goal directly: do NOT subst hs, do NOT derive a separate equation for d."
+ },
+ {
+  "name": "prod_eq_factorial_mul_choose",
+  "stmt": "theorem prod_eq_factorial_mul_choose (p : ℕ) (hp : 1 ≤ p) :\n    ∏ k ∈ Finset.range (p - 1), ((p : ℤ) + ((k : ℤ) + 1)) = ((p - 1).factorial : ℤ) * ((2 * p - 1).choose (p - 1) : ℤ)",
+  "hint": "have h1 := Nat.ascFactorial_eq_factorial_mul_choose p (p - 1) -- (p + 1).ascFactorial (p - 1) = (p - 1)! * (p + (p - 1)).choose (p - 1). have h2 := Nat.ascFactorial_eq_prod_range (p + 1) (p - 1) -- (p + 1).ascFactorial (p - 1) = ∏ i ∈ range (p - 1), (p + 1 + i). have e : p + (p - 1) = 2 * p - 1 := by omega. rw [e] at h1; have h3 := h2.symm.trans h1; then have h4 : ((∏ i ∈ Finset.range (p - 1), (p + 1 + i) : ℕ) : ℤ) = (((p - 1).factorial * (2 * p - 1).choose (p - 1) : ℕ) : ℤ) := congrArg _ h3; push_cast at h4; rw [← h4]; exact Finset.prod_congr rfl (fun k _ => by ring)."
+ },
+ {
+  "name": "wolstenholme_choose_int",
+  "stmt": "theorem wolstenholme_choose_int (p : ℕ) [Fact p.Prime] (hp : 5 ≤ p) :\n    (p : ℤ) ^ 3 ∣ ((2 * p - 1).choose (p - 1) : ℤ) - 1",
+  "hint": "have h := cube_dvd_prod_sub p hp; rw [prod_eq_factorial_mul_choose p (by omega)] at h. have h' : (p : ℤ) ^ 3 ∣ ((p - 1).factorial : ℤ) * (((2 * p - 1).choose (p - 1) : ℤ) - 1) := by rw [mul_sub, mul_one]; exact h. Coprimality: have hc := coprime_sq_two_factorial p hp; have h1 : IsCoprime (p : ℤ) (2 * ((p - 1).factorial : ℤ) ^ 2) := (IsCoprime.pow_left_iff (by norm_num)).mp hc; have h2 : IsCoprime (p : ℤ) ((p - 1).factorial : ℤ) := h1.of_isCoprime_of_dvd_right ⟨2 * ((p - 1).factorial : ℤ), by ring⟩. Finish: exact (IsCoprime.pow_left h2).dvd_of_dvd_mul_left h'."
+ },
+ {
+  "name": "babbage_choose_int",
+  "stmt": "theorem babbage_choose_int (p : ℕ) [Fact p.Prime] (hp : 3 ≤ p) :\n    (p : ℤ) ^ 2 ∣ ((2 * p - 1).choose (p - 1) : ℤ) - 1",
+  "hint": "rcases (by omega : p = 3 ∨ p = 4 ∨ 5 ≤ p) with h | h | h. Case 3: subst h; decide (or norm_num [Nat.choose]). Case 4: subst h; exact absurd (Fact.out : Nat.Prime 4) (by norm_num). Case 5 ≤ p: exact (pow_dvd_pow (p : ℤ) (by norm_num : 2 ≤ 3)).trans (wolstenholme_choose_int p h)."
+ },
+ {
+  "name": "coeffs_dvd",
+  "stmt": "theorem coeffs_dvd (p : ℕ) [Fact p.Prime] (hp : 5 ≤ p) (a b : ℤ)\n    (ha : (a : ℚ) = ((p - 1).factorial : ℚ) * harmonic (p - 1))\n    (h : ∀ x : ℤ, ∃ c : ℤ, ∏ k ∈ Finset.range (p - 1), (x + ((k : ℤ) + 1))\n          = ((p - 1).factorial : ℤ) + a * x + b * x ^ 2 + c * x ^ 3) :\n    ∃ s t : ℤ, a = (p : ℤ) ^ 2 * s ∧ b = (p : ℤ) * t",
+  "hint": "obtain ⟨s, hs⟩ := sq_dvd_linear_coeff p hp a ha; obtain ⟨d, hd⟩ := h (-(p : ℤ)); have hev : Even (p - 1) := (Fact.out : p.Prime).even_sub_one (by omega); have hr := prod_neg_reflect (p - 1) hev; have e : ((p - 1 : ℕ) : ℤ) + 1 = p := by omega; rw [e] at hr; rw [hr] at hd; refine ⟨s, s + d, hs, ?_⟩; have hp0 : ((p : ℤ)) ^ 2 ≠ 0 := by positivity; apply mul_left_cancel₀ hp0; linear_combination (p : ℤ) * hs - hd. Do not introduce any other `have`."
+ },
+ {
+  "name": "prod_mp_sub",
+  "stmt": "theorem prod_mp_sub (p : ℕ) [Fact p.Prime] (hp : 5 ≤ p) (m : ℕ) :\n    (p : ℤ) ^ 3 ∣ (∏ k ∈ Finset.range (p - 1), ((m : ℤ) * p + (k : ℤ) + 1)) - ((p - 1).factorial : ℤ)",
+  "hint": "obtain ⟨a, b, ha, h⟩ := prod_expand (p - 1); obtain ⟨s, t, hs, ht⟩ := coeffs_dvd p hp a b ha h; obtain ⟨c, hc⟩ := h ((m : ℤ) * p); have hsh : (∏ k ∈ Finset.range (p - 1), ((m : ℤ) * p + (k : ℤ) + 1)) = ∏ k ∈ Finset.range (p - 1), ((m : ℤ) * p + ((k : ℤ) + 1)) := Finset.prod_congr rfl (fun k _ => by ring); rw [hsh, hc]; exact ⟨s * m + t * m ^ 2 + c * m ^ 3, by rw [hs, ht]; ring⟩."
+ },
+ {
+  "name": "W_congr",
+  "stmt": "theorem W_congr (p : ℕ) [Fact p.Prime] (hp : 5 ≤ p) (n : ℕ) :\n    (p : ℤ) ^ 3 ∣ ((∏ j ∈ Finset.range n, ∏ k ∈ Finset.range (p - 1), (j * p + k + 1) : ℕ) : ℤ)\n      - ((p - 1).factorial : ℤ) ^ n",
+  "hint": "induction n with | zero => simp | succ n ih => rw [Finset.prod_range_succ, pow_succ]; push_cast; push_cast at ih; exact dvd_mul_sub_mul ih (prod_mp_sub p hp n). If the shapes do not match, insert `have e : ((∏ k ∈ Finset.range (p - 1), ((n : ℤ) * p + (k : ℤ) + 1))) = _ := rfl` is NOT allowed; instead finish with `convert dvd_mul_sub_mul ih (prod_mp_sub p hp n) using 2 <;> push_cast <;> ring_nf`."
+ },
+ {
+  "name": "factorial_mul_eq",
+  "stmt": "theorem factorial_mul_eq (p : ℕ) (hp : 1 ≤ p) (n : ℕ) :\n    (n * p).factorial\n      = p ^ n * n.factorial * ∏ j ∈ Finset.range n, ∏ k ∈ Finset.range (p - 1), (j * p + k + 1)",
+  "hint": "induction n with | zero => simp | succ n ih => have key : (n * p + p).factorial = (n * p).factorial * ∏ i ∈ Finset.range p, (n * p + 1 + i) := by rw [← Nat.ascFactorial_eq_prod_range, Nat.factorial_mul_ascFactorial]. have hsplit : ∏ i ∈ Finset.range p, (n * p + 1 + i) = (∏ i ∈ Finset.range (p - 1), (n * p + 1 + i)) * (n * p + p) := by have hp' : p = (p - 1) + 1 := by omega; rw [hp']; rw [Finset.prod_range_succ]; congr 1; omega. have hterm : ∏ i ∈ Finset.range (p - 1), (n * p + 1 + i) = ∏ k ∈ Finset.range (p - 1), (n * p + k + 1) := Finset.prod_congr rfl (fun k _ => by omega). have hmul : (n + 1) * p = n * p + p := by ring. rw [hmul, key, hsplit, hterm, ih, Finset.prod_range_succ, Nat.factorial_succ, pow_succ]; ring."
+ },
+ {
+  "name": "choose_mul_W_eq",
+  "stmt": "theorem choose_mul_W_eq (p : ℕ) (hp : 1 ≤ p) (a b : ℕ) (hba : b ≤ a) :\n    (a * p).choose (b * p)\n        * ((∏ j ∈ Finset.range b, ∏ k ∈ Finset.range (p - 1), (j * p + k + 1))\n          * ∏ j ∈ Finset.range (a - b), ∏ k ∈ Finset.range (p - 1), (j * p + k + 1))\n      = a.choose b * ∏ j ∈ Finset.range a, ∏ k ∈ Finset.range (p - 1), (j * p + k + 1)",
+  "hint": "Transcribe this script exactly; add nothing. have hab : b + (a - b) = a := by omega; have hle : b * p ≤ a * p := Nat.mul_le_mul_right p hba; have hsub : a * p - b * p = (a - b) * p := by rw [← Nat.sub_mul]; have h1 := Nat.choose_mul_factorial_mul_factorial hle; rw [hsub] at h1; have h2 := Nat.choose_mul_factorial_mul_factorial hba; have e1 := factorial_mul_eq p hp a; have e2 := factorial_mul_eq p hp b; have e3 := factorial_mul_eq p hp (a - b); have hp2 : p ^ a = p ^ b * p ^ (a - b) := by rw [← pow_add, hab]; apply Nat.eq_of_mul_eq_mul_left (show 0 < p ^ a * (b.factorial * (a - b).factorial) by positivity); calc p ^ a * (b.factorial * (a - b).factorial) * ((a * p).choose (b * p) * ((∏ j ∈ Finset.range b, ∏ k ∈ Finset.range (p - 1), (j * p + k + 1)) * ∏ j ∈ Finset.range (a - b), ∏ k ∈ Finset.range (p - 1), (j * p + k + 1))) = (a * p).choose (b * p) * (p ^ b * b.factorial * ∏ j ∈ Finset.range b, ∏ k ∈ Finset.range (p - 1), (j * p + k + 1)) * (p ^ (a - b) * (a - b).factorial * ∏ j ∈ Finset.range (a - b), ∏ k ∈ Finset.range (p - 1), (j * p + k + 1)) := by rw [hp2]; ring _ = (a * p).choose (b * p) * (b * p).factorial * ((a - b) * p).factorial := by rw [e2, e3] _ = (a * p).factorial := h1 _ = p ^ a * a.factorial * ∏ j ∈ Finset.range a, ∏ k ∈ Finset.range (p - 1), (j * p + k + 1) := e1 _ = p ^ a * (a.choose b * b.factorial * (a - b).factorial) * ∏ j ∈ Finset.range a, ∏ k ∈ Finset.range (p - 1), (j * p + k + 1) := by rw [h2] _ = p ^ a * (b.factorial * (a - b).factorial) * (a.choose b * ∏ j ∈ Finset.range a, ∏ k ∈ Finset.range (p - 1), (j * p + k + 1)) := by ring. Write each calc step on its own line, starting with `_ =`."
+ },
+ {
+  "name": "coprime_p_factorial",
+  "stmt": "theorem coprime_p_factorial (p : ℕ) [Fact p.Prime] (hp : 5 ≤ p) :\n    IsCoprime ((p : ℤ) ^ 3) (((p - 1).factorial : ℤ) ^ 3)",
+  "hint": "have hc := coprime_sq_two_factorial p hp -- IsCoprime ((p:ℤ)^2) (2 * ((p-1).factorial : ℤ)^2). have h1 : IsCoprime ((p : ℤ)) (2 * ((p - 1).factorial : ℤ) ^ 2) := (IsCoprime.pow_left_iff (by norm_num)).mp hc. have h2 : IsCoprime ((p : ℤ)) (((p - 1).factorial : ℤ)) := h1.of_isCoprime_of_dvd_right ⟨2 * ((p - 1).factorial : ℤ), by ring⟩. exact (h2.pow_left).pow_right."
+ },
+ {
+  "name": "ljunggren",
+  "stmt": "theorem ljunggren (p : ℕ) [Fact p.Prime] (hp : 5 ≤ p) (a b : ℕ) (hba : b ≤ a) :\n    (p : ℤ) ^ 3 ∣ (((a * p).choose (b * p) : ℕ) : ℤ) - ((a.choose b : ℕ) : ℤ)",
+  "hint": "have hkey : (((a * p).choose (b * p) : ℕ) : ℤ) * ((((∏ j ∈ Finset.range b, ∏ k ∈ Finset.range (p - 1), (j * p + k + 1) : ℕ) : ℤ)) * (((∏ j ∈ Finset.range (a - b), ∏ k ∈ Finset.range (p - 1), (j * p + k + 1) : ℕ) : ℤ))) = ((a.choose b : ℕ) : ℤ) * (((∏ j ∈ Finset.range a, ∏ k ∈ Finset.range (p - 1), (j * p + k + 1) : ℕ) : ℤ)) := by exact_mod_cast congrArg (Nat.cast : ℕ → ℤ) (choose_mul_W_eq p (by omega) a b hba). have hab : b + (a - b) = a := by omega. have hWbc : (p : ℤ) ^ 3 ∣ (((∏ j ∈ Finset.range b, ∏ k ∈ Finset.range (p - 1), (j * p + k + 1) : ℕ) : ℤ)) * (((∏ j ∈ Finset.range (a - b), ∏ k ∈ Finset.range (p - 1), (j * p + k + 1) : ℕ) : ℤ)) - ((p - 1).factorial : ℤ) ^ a := by have := dvd_mul_sub_mul (W_congr p hp b) (W_congr p hp (a - b)); rwa [← pow_add, hab] at this. have hmain : (p : ℤ) ^ 3 ∣ ((((a * p).choose (b * p) : ℕ) : ℤ) - ((a.choose b : ℕ) : ℤ)) * ((p - 1).factorial : ℤ) ^ a := by have d1 := Dvd.dvd.mul_left hWbc ((((a * p).choose (b * p) : ℕ) : ℤ)); have d2 := Dvd.dvd.mul_left (W_congr p hp a) (((a.choose b : ℕ) : ℤ)); have := dvd_sub d1 d2; rw [mul_sub, mul_sub, hkey] at this; convert this using 1; ring. Finish with coprimality: have hco : IsCoprime ((p : ℤ) ^ 3) (((p - 1).factorial : ℤ) ^ a) := ((((coprime_p_factorial p hp)))).of_pow_right_or_use: instead build it as IsCoprime ((p:ℤ)^3) (((p-1).factorial : ℤ)) first? Use: have h2 : IsCoprime ((p : ℤ) ^ 3) (((p - 1).factorial : ℤ)) := (IsCoprime.pow_right_iff (by norm_num)).mp (coprime_p_factorial p hp); exact (h2.pow_right).dvd_of_dvd_mul_right hmain."
+ },
+ {
+  "name": "glaisher_choose",
+  "stmt": "theorem glaisher_choose (p : ℕ) [Fact p.Prime] (hp : 5 ≤ p) (a : ℕ) (ha : 1 ≤ a) :\n    (p : ℤ) ^ 3 ∣ (((a * p).choose p : ℕ) : ℤ) - (a : ℤ)",
+  "hint": "have h := ljunggren p hp a 1 ha; simpa [Nat.choose_one_right] using h."
+ },
+ {
+  "name": "central_binom_cube",
+  "stmt": "theorem central_binom_cube (p : ℕ) [Fact p.Prime] (hp : 5 ≤ p) :\n    (p : ℤ) ^ 3 ∣ (((2 * p).choose p : ℕ) : ℤ) - 2",
+  "hint": "have h := glaisher_choose p hp 2 (by norm_num); simpa using h."
+ },
+ {
+  "name": "prod_expand4",
+  "stmt": "theorem prod_expand4 (n : ℕ) :\n    ∃ A B U : ℤ, (A : ℚ) = (n.factorial : ℚ) * harmonic n ∧\n      ∀ x : ℤ, ∃ c : ℤ, ∏ k ∈ Finset.range n, (x + ((k : ℤ) + 1))\n        = (n.factorial : ℤ) + A * x + B * x ^ 2 + U * x ^ 3 + c * x ^ 4",
+  "hint": "Same induction as prod_expand, one coefficient further. induction n with | zero => exact ⟨0, 0, 0, by simp, fun x => ⟨0, by simp⟩⟩ | succ n ih => obtain ⟨A, B, U, hA, h⟩ := ih; refine ⟨(n.factorial : ℤ) + (n + 1) * A, A + (n + 1) * B, B + (n + 1) * U, ?_, ?_⟩. First goal: push_cast; rw [hA, harmonic_succ, Nat.factorial_succ]; push_cast; have hn : (n : ℚ) + 1 ≠ 0 := by positivity; field_simp; try ring. Second goal: intro x; obtain ⟨c, hc⟩ := h x; refine ⟨U + (n + 1) * c + x * c, ?_⟩; rw [Finset.prod_range_succ, hc, Nat.factorial_succ]; push_cast; ring."
+ },
+ {
+  "name": "prod_mp_sub4",
+  "stmt": "theorem prod_mp_sub4 (p : ℕ) [Fact p.Prime] (hp : 5 ≤ p) :\n    ∃ s t U : ℤ, ∀ m : ℕ, (p : ℤ) ^ 4 ∣\n      (∏ k ∈ Finset.range (p - 1), ((m : ℤ) * p + (k : ℤ) + 1))\n        - (((p - 1).factorial : ℤ) + (p : ℤ) ^ 3 * (s * m + t * m ^ 2 + U * m ^ 3))",
+  "hint": "obtain ⟨A, B, U, hA, h⟩ := prod_expand4 (p - 1). Get the divisibilities of A and B from coeffs_dvd: it needs the cubic form, so first build h3 : ∀ x : ℤ, ∃ c : ℤ, ∏ k ∈ Finset.range (p - 1), (x + ((k : ℤ) + 1)) = ((p - 1).factorial : ℤ) + A * x + B * x ^ 2 + c * x ^ 3 := fun x => (h x).imp (fun c hc => ?_) -- with c := U + c * x : use ⟨U + c * x, by rw [hc]; ring⟩. Then obtain ⟨s, t', hs, ht⟩ := coeffs_dvd p hp A B hA h3; refine ⟨s, t', U, fun m => ?_⟩; obtain ⟨c, hc⟩ := h ((m : ℤ) * p); have hsh : (∏ k ∈ Finset.range (p - 1), ((m : ℤ) * p + (k : ℤ) + 1)) = ∏ k ∈ Finset.range (p - 1), ((m : ℤ) * p + ((k : ℤ) + 1)) := Finset.prod_congr rfl (fun k _ => by ring); rw [hsh, hc, hs, ht]; exact ⟨c * m ^ 4, by ring⟩."
+ },
+ {
+  "name": "W_congr4",
+  "stmt": "theorem W_congr4 (p : ℕ) [Fact p.Prime] (hp : 5 ≤ p) (s t U : ℤ)\n    (hkey : ∀ m : ℕ, (p : ℤ) ^ 4 ∣\n      (∏ k ∈ Finset.range (p - 1), ((m : ℤ) * p + (k : ℤ) + 1))\n        - (((p - 1).factorial : ℤ) + (p : ℤ) ^ 3 * (s * m + t * m ^ 2 + U * m ^ 3))) (n : ℕ) :\n    (p : ℤ) ^ 4 ∣ ((∏ j ∈ Finset.range n, ∏ k ∈ Finset.range (p - 1), (j * p + k + 1) : ℕ) : ℤ)\n        * ((p - 1).factorial : ℤ)\n      - (((p - 1).factorial : ℤ) ^ (n + 1)\n        + (p : ℤ) ^ 3 * ((p - 1).factorial : ℤ) ^ n * ∑ j ∈ Finset.range n, (s * j + t * j ^ 2 + U * j ^ 3))",
+  "hint": "induction n with | zero => simp | succ n ih => rw [Finset.prod_range_succ, Finset.sum_range_succ]; push_cast; push_cast at ih. Let X := the cast of the inner product at j = n, Pf := ((p-1).factorial : ℤ), f := s * n + t * n ^ 2 + U * n ^ 3. From hkey n obtain ⟨d, hd⟩ and from ih obtain ⟨e, he⟩. The new difference equals (old difference) * X + (Pf ^ (n+1) + p ^ 3 * Pf ^ n * S) * (X - Pf - p ^ 3 * f) + p ^ 6 * Pf ^ n * S * f, where S is the sum over range n; each summand is divisible by p ^ 4 (the last because 6 ≥ 4). So: refine ⟨e * X + (Pf ^ (n + 1) + (p : ℤ) ^ 3 * Pf ^ n * S) * d + (p : ℤ) ^ 2 * Pf ^ n * S * f, ?_⟩ and close with `linear_combination X * he + (Pf ^ (n + 1) + (p : ℤ) ^ 3 * Pf ^ n * S) * hd` (adjust by ring if the shape differs)."
+ },
+ {
+  "name": "p4_algebra",
+  "stmt": "theorem p4_algebra (q Pf Pa Pb Pc Gb Gc Ga Cp Cab Xb Xc Xa : ℤ)\n    (hpow : Pa = Pb * Pc)\n    (h1 : q ^ 4 ∣ Xb * Pf - Pb * (Pf + q ^ 3 * Gb))\n    (h2 : q ^ 4 ∣ Xc * Pf - Pc * (Pf + q ^ 3 * Gc))\n    (h3 : q ^ 4 ∣ Xa * Pf - Pa * (Pf + q ^ 3 * Ga))\n    (hex : Cp * (Xb * Xc) = Cab * Xa) :\n    q ^ 4 ∣ (Cp * (Pf + q ^ 3 * (Gb + Gc)) - Cab * (Pf + q ^ 3 * Ga)) * (Pa * Pf)",
+  "author": "claude (Qwen failed 14 rounds on the earlier formulation)",
+  "hint": "written by the supervising model, not by the local model"
+ },
+ {
+  "name": "ljunggren_p4_mul",
+  "stmt": "theorem ljunggren_p4_mul (p : ℕ) [Fact p.Prime] (hp : 5 ≤ p) (s t U : ℤ)\n    (hkey : ∀ m : ℕ, (p : ℤ) ^ 4 ∣\n      (∏ k ∈ Finset.range (p - 1), ((m : ℤ) * p + (k : ℤ) + 1))\n        - (((p - 1).factorial : ℤ) + (p : ℤ) ^ 3 * (s * m + t * m ^ 2 + U * m ^ 3))) (a b : ℕ) (hba : b ≤ a) :\n    (p : ℤ) ^ 4 ∣ ((((a * p).choose (b * p) : ℕ) : ℤ)\n        * (((p - 1).factorial : ℤ) + (p : ℤ) ^ 3 * ((∑ j ∈ Finset.range b, (s * j + t * j ^ 2 + U * j ^ 3)) + (∑ j ∈ Finset.range (a - b), (s * j + t * j ^ 2 + U * j ^ 3))))\n      - ((a.choose b : ℕ) : ℤ) * (((p - 1).factorial : ℤ) + (p : ℤ) ^ 3 * (∑ j ∈ Finset.range a, (s * j + t * j ^ 2 + U * j ^ 3))))\n      * ((p - 1).factorial : ℤ) ^ (a + 1)",
+  "hint": "Apply p4_algebra. Transcribe exactly: have hab : b + (a - b) = a := by omega; have hpow : ((p - 1).factorial : ℤ) ^ a = ((p - 1).factorial : ℤ) ^ b * ((p - 1).factorial : ℤ) ^ (a - b) := by rw [← pow_add, hab]; have hx1 : (p : ℤ) ^ 4 ∣ ((∏ j ∈ Finset.range b, ∏ k ∈ Finset.range (p - 1), (j * p + k + 1) : ℕ) : ℤ) * ((p - 1).factorial : ℤ) - ((p - 1).factorial : ℤ) ^ b * (((p - 1).factorial : ℤ) + (p : ℤ) ^ 3 * (∑ j ∈ Finset.range b, (s * j + t * j ^ 2 + U * j ^ 3))) := by have h := W_congr4 p hp s t U hkey b; convert h using 1; ring; have hx2 : (p : ℤ) ^ 4 ∣ ((∏ j ∈ Finset.range (a - b), ∏ k ∈ Finset.range (p - 1), (j * p + k + 1) : ℕ) : ℤ) * ((p - 1).factorial : ℤ) - ((p - 1).factorial : ℤ) ^ (a - b) * (((p - 1).factorial : ℤ) + (p : ℤ) ^ 3 * (∑ j ∈ Finset.range (a - b), (s * j + t * j ^ 2 + U * j ^ 3))) := by have h := W_congr4 p hp s t U hkey (a - b); convert h using 1; ring; have hx3 : (p : ℤ) ^ 4 ∣ ((∏ j ∈ Finset.range a, ∏ k ∈ Finset.range (p - 1), (j * p + k + 1) : ℕ) : ℤ) * ((p - 1).factorial : ℤ) - ((p - 1).factorial : ℤ) ^ a * (((p - 1).factorial : ℤ) + (p : ℤ) ^ 3 * (∑ j ∈ Finset.range a, (s * j + t * j ^ 2 + U * j ^ 3))) := by have h := W_congr4 p hp s t U hkey a; convert h using 1; ring; have hex : (((a * p).choose (b * p) : ℕ) : ℤ) * (((∏ j ∈ Finset.range b, ∏ k ∈ Finset.range (p - 1), (j * p + k + 1) : ℕ) : ℤ) * ((∏ j ∈ Finset.range (a - b), ∏ k ∈ Finset.range (p - 1), (j * p + k + 1) : ℕ) : ℤ)) = ((a.choose b : ℕ) : ℤ) * ((∏ j ∈ Finset.range a, ∏ k ∈ Finset.range (p - 1), (j * p + k + 1) : ℕ) : ℤ) := by exact_mod_cast congrArg (Nat.cast : ℕ → ℤ) (choose_mul_W_eq p (by omega) a b hba); have key := p4_algebra (p : ℤ) ((p - 1).factorial : ℤ) (((p - 1).factorial : ℤ) ^ a) (((p - 1).factorial : ℤ) ^ b) (((p - 1).factorial : ℤ) ^ (a - b)) (∑ j ∈ Finset.range b, (s * j + t * j ^ 2 + U * j ^ 3)) (∑ j ∈ Finset.range (a - b), (s * j + t * j ^ 2 + U * j ^ 3)) (∑ j ∈ Finset.range a, (s * j + t * j ^ 2 + U * j ^ 3)) (((a * p).choose (b * p) : ℕ) : ℤ) ((a.choose b : ℕ) : ℤ) ((∏ j ∈ Finset.range b, ∏ k ∈ Finset.range (p - 1), (j * p + k + 1) : ℕ) : ℤ) ((∏ j ∈ Finset.range (a - b), ∏ k ∈ Finset.range (p - 1), (j * p + k + 1) : ℕ) : ℤ) ((∏ j ∈ Finset.range a, ∏ k ∈ Finset.range (p - 1), (j * p + k + 1) : ℕ) : ℤ) hpow hx1 hx2 hx3 hex; convert key using 2; ring. If the last step fails, use `convert key using 1; ring` instead."
+ },
+ {
+  "name": "ljunggren_p4",
+  "stmt": "theorem ljunggren_p4 (p : ℕ) [Fact p.Prime] (hp : 5 ≤ p) :\n    ∃ s t U : ℤ, ∀ a b : ℕ, b ≤ a →\n      (p : ℤ) ^ 4 ∣ (((a * p).choose (b * p) : ℕ) : ℤ)\n          * (((p - 1).factorial : ℤ) + (p : ℤ) ^ 3 * ((∑ j ∈ Finset.range b, (s * j + t * j ^ 2 + U * j ^ 3)) + (∑ j ∈ Finset.range (a - b), (s * j + t * j ^ 2 + U * j ^ 3))))\n        - ((a.choose b : ℕ) : ℤ) * (((p - 1).factorial : ℤ) + (p : ℤ) ^ 3 * (∑ j ∈ Finset.range a, (s * j + t * j ^ 2 + U * j ^ 3)))",
+  "hint": "obtain ⟨s, t, U, hkey⟩ := prod_mp_sub4 p hp; refine ⟨s, t, U, fun a b hba => ?_⟩; have hmul := ljunggren_p4_mul p hp s t U hkey a b hba. Coprimality: have h2 : IsCoprime ((p : ℤ) ^ 4) (((p - 1).factorial : ℤ)) := by have h := coprime_p_factorial p hp; have h1 : IsCoprime ((p : ℤ)) (((p - 1).factorial : ℤ)) := (IsCoprime.pow_left_iff (by norm_num)).mp ((IsCoprime.pow_right_iff (by norm_num)).mp h); exact h1.pow_left. exact (h2.pow_right).dvd_of_dvd_mul_right hmul."
+ },
+ {
+  "name": "prod_reflect_shift",
+  "stmt": "theorem prod_reflect_shift (n : ℕ) (hn : Even n) (x : ℤ) :\n    ∏ k ∈ Finset.range n, (-((n : ℤ) + 1) - x + ((k : ℤ) + 1))\n      = ∏ k ∈ Finset.range n, (x + ((k : ℤ) + 1))",
+  "hint": "Copy the proof of prod_neg_reflect, carrying the extra x. Steps, in order:\nrw [← Finset.prod_range_reflect]\nhave h1 : ∏ j ∈ Finset.range n, (-((n : ℤ) + 1) - x + (((n - 1 - j : ℕ) : ℤ) + 1))\n    = ∏ j ∈ Finset.range n, (-1 : ℤ) * (x + ((j : ℤ) + 1)) := by\n  apply Finset.prod_congr rfl\n  intro j hj\n  have hj' := Finset.mem_range.mp hj\n  have e : ((n - 1 - j : ℕ) : ℤ) = (n : ℤ) - 1 - (j : ℤ) := by omega\n  rw [e]; ring\nThen: rw [h1, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_range, hn.neg_one_pow, one_mul]\nNote the reflection is applied to the function k ↦ x + (k+1), so after the rewrite the\nright-hand side is already the goal's right-hand side. No extra steps."
+ },
+ {
+  "name": "refl_rel0",
+  "stmt": "theorem refl_rel0 (p : ℕ) [Fact p.Prime] (hp : 5 ≤ p) (A B U : ℤ)\n    (h : ∀ x : ℤ, ∃ c : ℤ, ∏ k ∈ Finset.range (p - 1), (x + ((k : ℤ) + 1))\n          = ((p - 1).factorial : ℤ) + A * x + B * x ^ 2 + U * x ^ 3 + c * x ^ 4) :\n    ∃ c : ℤ, A - B * (p : ℤ) + U * (p : ℤ) ^ 2 = c * (p : ℤ) ^ 3",
+  "hint": "This is the x = -p evaluation, exactly as in coeffs_dvd. Steps:\nobtain ⟨d, hd⟩ := h (-(p : ℤ))\nhave hev : Even (p - 1) := (Fact.out : p.Prime).even_sub_one (by omega)\nhave hr := prod_neg_reflect (p - 1) hev\nhave e : ((p - 1 : ℕ) : ℤ) + 1 = p := by omega\nrw [e] at hr\nrw [hr] at hd\nrefine ⟨d, ?_⟩\nhave hp0 : ((p : ℤ)) ≠ 0 := by positivity\napply mul_left_cancel₀ hp0\nlinear_combination -hd\nIf that linear_combination fails, try `linear_combination hd` instead. Nothing else."
+ },
+ {
+  "name": "refl_rel1",
+  "stmt": "theorem refl_rel1 (p : ℕ) [Fact p.Prime] (hp : 5 ≤ p) (A B U : ℤ)\n    (h : ∀ x : ℤ, ∃ c : ℤ, ∏ k ∈ Finset.range (p - 1), (x + ((k : ℤ) + 1))\n          = ((p - 1).factorial : ℤ) + A * x + B * x ^ 2 + U * x ^ 3 + c * x ^ 4) :\n    ∃ c : ℤ, 3 * A - 3 * B * (p : ℤ) + 9 * U * (p : ℤ) ^ 2 = c * (p : ℤ) ^ 3",
+  "hint": "This is F(-2p) = F(p), from prod_reflect_shift at x = p. Steps:\nobtain ⟨c1, h1⟩ := h (p : ℤ)\nobtain ⟨c2, h2⟩ := h (-(2 * (p : ℤ)))\nhave hev : Even (p - 1) := (Fact.out : p.Prime).even_sub_one (by omega)\nhave hr := prod_reflect_shift (p - 1) hev (p : ℤ)\nhave e : ((p - 1 : ℕ) : ℤ) + 1 = p := by omega\nrw [e] at hr\nhave hsh : ∏ k ∈ Finset.range (p - 1), (-(p : ℤ) - (p : ℤ) + ((k : ℤ) + 1))\n    = ∏ k ∈ Finset.range (p - 1), ((-(2 * (p : ℤ))) + ((k : ℤ) + 1)) :=\n  Finset.prod_congr rfl (fun k _ => by ring)\nrw [hsh, h2, h1] at hr\nrefine ⟨16 * c2 - c1, ?_⟩\nhave hp0 : ((p : ℤ)) ≠ 0 := by positivity\napply mul_left_cancel₀ hp0\nlinear_combination -hr\nIf the final linear_combination fails, try `linear_combination hr`. Add no other step."
+ },
+ {
+  "name": "u_dvd",
+  "stmt": "theorem u_dvd (p : ℕ) [Fact p.Prime] (hp : 5 ≤ p) (A B U : ℤ)\n    (h0 : ∃ c : ℤ, A - B * (p : ℤ) + U * (p : ℤ) ^ 2 = c * (p : ℤ) ^ 3)\n    (h1 : ∃ c : ℤ, 3 * A - 3 * B * (p : ℤ) + 9 * U * (p : ℤ) ^ 2 = c * (p : ℤ) ^ 3) :\n    (p : ℤ) ∣ U",
+  "hint": "Subtracting 3 * h0 from h1 leaves 6 * U * p^2 = (c1 - 3*c0) * p^3, so p ∣ 6 * U. Steps:\nobtain ⟨c0, hc0⟩ := h0\nobtain ⟨c1, hc1⟩ := h1\nhave hp2 : ((p : ℤ)) ^ 2 ≠ 0 := by positivity\nhave h6 : 6 * U = (p : ℤ) * (c1 - 3 * c0) := by\n  apply mul_left_cancel₀ hp2\n  linear_combination hc1 - 3 * hc0\nhave hdvd : (p : ℤ) ∣ 6 * U := ⟨c1 - 3 * c0, h6⟩\nhave hpp : Prime ((p : ℤ)) := Int.coe_nat_prime (Fact.out : p.Prime)\nThen split 6 * U = 2 * (3 * U) and use hpp.dvd_mul twice, ruling out p ∣ 2 and p ∣ 3 with\n`have := Int.le_of_dvd (by norm_num) hdvd2` and omega (p ≥ 5 makes p ∣ 2 and p ∣ 3 impossible).\nKeep the case analysis short; the goal in the surviving case is exactly the hypothesis."
+ },
+ {
+  "name": "ab_dvd",
+  "stmt": "theorem ab_dvd (p : ℕ) (A B U : ℤ) (hU : (p : ℤ) ∣ U)\n    (h0 : ∃ c : ℤ, A - B * (p : ℤ) + U * (p : ℤ) ^ 2 = c * (p : ℤ) ^ 3) :\n    (p : ℤ) ^ 3 ∣ A - B * (p : ℤ)",
+  "hint": "obtain ⟨c, hc⟩ := h0\nobtain ⟨u, hu⟩ := hU\nexact ⟨c - u, by rw [hu] at hc; linear_combination hc⟩\nIf that linear_combination fails try `linear_combination hc - ...` variants, or\n`subst hu; linarith`-free algebra: the identity is A - B*p = (c - u) * p^3. No other steps."
+ },
+ {
+  "name": "st_dvd",
+  "stmt": "theorem st_dvd (p : ℕ) (hp : 5 ≤ p) (A B s t : ℤ)\n    (hA : A = (p : ℤ) ^ 2 * s) (hB : B = (p : ℤ) * t)\n    (hab : (p : ℤ) ^ 3 ∣ A - B * (p : ℤ)) :\n    (p : ℤ) ∣ s - t",
+  "hint": "A - B*p = p^2 * (s - t), so p^3 ∣ p^2 * (s - t) gives p ∣ s - t by cancelling p^2. Steps:\nobtain ⟨c, hc⟩ := hab\nrefine ⟨c, ?_⟩\nhave hp2 : ((p : ℤ)) ^ 2 ≠ 0 := by positivity\napply mul_left_cancel₀ hp2\nrw [hA, hB] at hc\nlinear_combination hc\nNothing else."
+ },
+ {
+  "name": "G_closed",
+  "stmt": "theorem G_closed (s t U : ℤ) (n : ℕ) :\n    12 * (∑ j ∈ Finset.range n, (s * (j : ℤ) + t * (j : ℤ) ^ 2 + U * (j : ℤ) ^ 3))\n      = 6 * s * ((n : ℤ) * ((n : ℤ) - 1)) + 2 * t * ((n : ℤ) * ((n : ℤ) - 1) * (2 * (n : ℤ) - 1))\n        + 3 * U * ((n : ℤ) * ((n : ℤ) - 1)) ^ 2",
+  "hint": "Plain induction on n:\ninduction n with\n| zero => simp\n| succ n ih => rw [Finset.sum_range_succ]; push_cast; push_cast at ih; linarith [ih]\nIf linarith does not close it, use `linear_combination ih` after push_cast. No other steps."
+ },
+ {
+  "name": "G_diff",
+  "stmt": "theorem G_diff (s t U : ℤ) (a b : ℕ) (hba : b ≤ a) :\n    12 * (((∑ j ∈ Finset.range a, (s * (j : ℤ) + t * (j : ℤ) ^ 2 + U * (j : ℤ) ^ 3))\n        - (∑ j ∈ Finset.range b, (s * (j : ℤ) + t * (j : ℤ) ^ 2 + U * (j : ℤ) ^ 3))\n        - (∑ j ∈ Finset.range (a - b), (s * (j : ℤ) + t * (j : ℤ) ^ 2 + U * (j : ℤ) ^ 3)))\n        - t * ((a : ℤ) * (b : ℤ) * ((a : ℤ) - (b : ℤ))))\n      = 12 * (b : ℤ) * ((a : ℤ) - (b : ℤ)) * (s - t)\n        + 3 * U * (((a : ℤ) * ((a : ℤ) - 1)) ^ 2 - ((b : ℤ) * ((b : ℤ) - 1)) ^ 2\n            - (((a : ℤ) - (b : ℤ)) * ((a : ℤ) - (b : ℤ) - 1)) ^ 2)",
+  "hint": "Rewrite the three sums by G_closed and finish with linear_combination. Steps:\nhave ha := G_closed s t U a\nhave hb := G_closed s t U b\nhave hc := G_closed s t U (a - b)\nhave e : ((a - b : ℕ) : ℤ) = (a : ℤ) - (b : ℤ) := by\n  have : (b : ℤ) ≤ (a : ℤ) := by exact_mod_cast hba\n  push_cast [Nat.cast_sub hba]; ring\nrw [e] at hc\nlinear_combination ha - hb - hc\nIf `e` gives trouble use `have e : ((a - b : ℕ) : ℤ) = (a : ℤ) - (b : ℤ) := by omega`.\nThe identity has been checked numerically; only the three rewrites and the\nlinear_combination are needed."
+ },
+ {
+  "name": "G_diff_dvd",
+  "stmt": "theorem G_diff_dvd (p : ℕ) [Fact p.Prime] (hp : 5 ≤ p) (s t U : ℤ)\n    (hU : (p : ℤ) ∣ U) (hst : (p : ℤ) ∣ s - t) (a b : ℕ) (hba : b ≤ a) :\n    (p : ℤ) ∣ ((∑ j ∈ Finset.range a, (s * (j : ℤ) + t * (j : ℤ) ^ 2 + U * (j : ℤ) ^ 3))\n        - (∑ j ∈ Finset.range b, (s * (j : ℤ) + t * (j : ℤ) ^ 2 + U * (j : ℤ) ^ 3))\n        - (∑ j ∈ Finset.range (a - b), (s * (j : ℤ) + t * (j : ℤ) ^ 2 + U * (j : ℤ) ^ 3)))\n      - t * ((a : ℤ) * (b : ℤ) * ((a : ℤ) - (b : ℤ)))",
+  "hint": "By G_diff, p divides 12 times the goal, and p is coprime to 12. Steps:\nhave hid := G_diff s t U a b hba\nobtain ⟨d, hd⟩ := hst\nobtain ⟨u, hu⟩ := hU\nhave hp12 : ¬ ((p : ℤ) ∣ 12) := by\n  intro hc\n  have hn : (p : ℕ) ∣ 12 := by exact_mod_cast hc\n  interval_cases p <;> omega\nhave h12 : (p : ℤ) ∣ 12 * (GOAL) := by\n  rw [hid, hd, hu]\n  exact ⟨12 * (b : ℤ) * ((a : ℤ) - (b : ℤ)) * d\n      + 3 * u * (((a : ℤ) * ((a : ℤ) - 1)) ^ 2 - ((b : ℤ) * ((b : ℤ) - 1)) ^ 2\n          - (((a : ℤ) - (b : ℤ)) * ((a : ℤ) - (b : ℤ) - 1)) ^ 2), by ring⟩\nhave hpp : Prime ((p : ℤ)) := Int.coe_nat_prime (Fact.out : p.Prime)\nrcases (hpp.dvd_mul.mp h12) with hcase | hcase\nexact absurd hcase hp12\nexact hcase\nWrite GOAL out as the full right-hand side of the theorem statement, unchanged.\nFor hp12 the bound comes from hp : 5 ≤ p together with Nat.le_of_dvd; if interval_cases\nneeds an upper bound, add `have : p ≤ 12 := Nat.le_of_dvd (by norm_num) hn` first."
+ },
+ {
+  "name": "shape_algebra",
+  "stmt": "theorem shape_algebra (q Pf X Y Gb Gc Ga t m : ℤ)\n    (h1 : q ^ 4 ∣ X * (Pf + q ^ 3 * (Gb + Gc)) - Y * (Pf + q ^ 3 * Ga))\n    (h2 : q ^ 3 ∣ X - Y)\n    (h3 : q ∣ Ga - Gb - Gc - t * m) :\n    q ^ 4 ∣ (X - Y) * Pf - q ^ 3 * Y * t * m",
+  "hint": "Pure ring algebra over atoms. Steps:\nobtain ⟨k, hk⟩ := h1\nobtain ⟨d, hd⟩ := h2\nobtain ⟨e, he⟩ := h3\nrefine ⟨k + Y * e - q ^ 2 * d * (Gb + Gc), ?_⟩\nlinear_combination hk + q ^ 3 * Y * he - q ^ 3 * (Gb + Gc) * hd\nIf that fails, try these in turn (only the coefficients differ):\nfirst\n| linear_combination hk + q ^ 3 * Y * he - q ^ 3 * (Gb + Gc) * hd\n| linear_combination hk - q ^ 3 * Y * he + q ^ 3 * (Gb + Gc) * hd\n| linear_combination hk + q ^ 3 * Y * he + q ^ 3 * (Gb + Gc) * hd\nDo not introduce casts or any other lemma."
+ },
+ {
+  "name": "clean_algebra",
+  "stmt": "theorem clean_algebra (q Pf X Y t m : ℤ)\n    (hs : q ^ 4 ∣ (X - Y) * Pf - q ^ 3 * Y * t * m)\n    (hw : q ∣ Pf + 1)\n    (hcop : IsCoprime (q ^ 4) Pf) :\n    q ^ 4 ∣ X - Y * (1 - q ^ 3 * t * m)",
+  "hint": "Show q^4 divides the goal multiplied by Pf, then cancel Pf. Steps:\nobtain ⟨k, hk⟩ := hs\nobtain ⟨w, hw'⟩ := hw\nhave hmul : q ^ 4 ∣ (X - Y * (1 - q ^ 3 * t * m)) * Pf := by\n  refine ⟨k + Y * t * m * w, ?_⟩\n  linear_combination hk + q ^ 3 * Y * t * m * hw'\nexact hcop.dvd_of_dvd_mul_right hmul\nIf the linear_combination fails, try `linear_combination hk - q ^ 3 * Y * t * m * hw'`."
+ },
+ {
+  "name": "wilson_dvd",
+  "stmt": "theorem wilson_dvd (p : ℕ) [Fact p.Prime] :\n    (p : ℤ) ∣ ((p - 1).factorial : ℤ) + 1",
+  "hint": "Wilson's theorem. Steps:\nrw [← ZMod.intCast_zmod_eq_zero_iff_dvd]\npush_cast\nrw [ZMod.wilsons_lemma]\nring\nIf push_cast leaves a Nat.factorial cast, use\n`have := ZMod.wilsons_lemma p` and `simp [this]` to finish."
+ },
+ {
+  "name": "prod_mp_sub5",
+  "stmt": "theorem prod_mp_sub5 (p : ℕ) [Fact p.Prime] (hp : 5 ≤ p) :\n    ∃ s t U : ℤ, (p : ℤ) ∣ U ∧ (p : ℤ) ∣ s - t ∧ ∀ m : ℕ, (p : ℤ) ^ 4 ∣\n      (∏ k ∈ Finset.range (p - 1), ((m : ℤ) * p + (k : ℤ) + 1))\n        - (((p - 1).factorial : ℤ) + (p : ℤ) ^ 3 * (s * m + t * m ^ 2 + U * m ^ 3))",
+  "hint": "Same as prod_mp_sub4, with the two new facts added. Steps:\nobtain ⟨A, B, U, hA, h⟩ := prod_expand4 (p - 1)\nhave h3 : ∀ x : ℤ, ∃ c : ℤ, ∏ k ∈ Finset.range (p - 1), (x + ((k : ℤ) + 1)) =\n    ((p - 1).factorial : ℤ) + A * x + B * x ^ 2 + c * x ^ 3 := by\n  intro x\n  obtain ⟨c, hc⟩ := h x\n  exact ⟨U + c * x, by rw [hc]; ring⟩\nobtain ⟨s, t', hs, ht⟩ := coeffs_dvd p hp A B hA h3\nhave hU : (p : ℤ) ∣ U := u_dvd p hp A B U (refl_rel0 p hp A B U h) (refl_rel1 p hp A B U h)\nhave hst : (p : ℤ) ∣ s - t' :=\n  st_dvd p hp A B s t' hs ht (ab_dvd p A B U hU (refl_rel0 p hp A B U h))\nrefine ⟨s, t', U, hU, hst, fun m => ?_⟩\nThen finish exactly as prod_mp_sub4 does: obtain ⟨c, hc⟩ := h ((m : ℤ) * p), the\nFinset.prod_congr reshaping lemma hsh, rw [hsh, hc, hs, ht], exact ⟨c * m ^ 4, by ring⟩."
+ },
+ {
+  "name": "ljunggren_p4_param",
+  "stmt": "theorem ljunggren_p4_param (p : ℕ) [Fact p.Prime] (hp : 5 ≤ p) (s t U : ℤ)\n    (hkey : ∀ m : ℕ, (p : ℤ) ^ 4 ∣\n      (∏ k ∈ Finset.range (p - 1), ((m : ℤ) * p + (k : ℤ) + 1))\n        - (((p - 1).factorial : ℤ) + (p : ℤ) ^ 3 * (s * m + t * m ^ 2 + U * m ^ 3)))\n    (a b : ℕ) (hba : b ≤ a) :\n    (p : ℤ) ^ 4 ∣ (((a * p).choose (b * p) : ℕ) : ℤ)\n        * (((p - 1).factorial : ℤ) + (p : ℤ) ^ 3 * ((∑ j ∈ Finset.range b, (s * j + t * j ^ 2 + U * j ^ 3)) + (∑ j ∈ Finset.range (a - b), (s * j + t * j ^ 2 + U * j ^ 3))))\n      - ((a.choose b : ℕ) : ℤ) * (((p - 1).factorial : ℤ) + (p : ℤ) ^ 3 * (∑ j ∈ Finset.range a, (s * j + t * j ^ 2 + U * j ^ 3)))",
+  "hint": "This is the body of ljunggren_p4 with s, t, U given instead of obtained. Steps:\nhave hmul := ljunggren_p4_mul p hp s t U hkey a b hba\nhave h2 : IsCoprime ((p : ℤ) ^ 4) (((p - 1).factorial : ℤ)) := by\n  have h := coprime_p_factorial p hp\n  have h1 : IsCoprime ((p : ℤ)) (((p - 1).factorial : ℤ)) :=\n    (IsCoprime.pow_left_iff (by norm_num)).mp ((IsCoprime.pow_right_iff (by norm_num)).mp h)\n  exact h1.pow_left\nexact (h2.pow_right).dvd_of_dvd_mul_right hmul\nNothing else."
+ },
+ {
+  "name": "ljunggren_p4_shape",
+  "stmt": "theorem ljunggren_p4_shape (p : ℕ) [Fact p.Prime] (hp : 5 ≤ p) :\n    ∃ t : ℤ, ∀ a b : ℕ, b ≤ a →\n      (p : ℤ) ^ 4 ∣ ((((a * p).choose (b * p) : ℕ) : ℤ) - ((a.choose b : ℕ) : ℤ)) * ((p - 1).factorial : ℤ)\n        - (p : ℤ) ^ 3 * ((a.choose b : ℕ) : ℤ) * t * ((a : ℤ) * (b : ℤ) * ((a : ℤ) - (b : ℤ)))",
+  "hint": "Instantiate shape_algebra. Steps:\nobtain ⟨s, t, U, hU, hst, hkey⟩ := prod_mp_sub5 p hp\nrefine ⟨t, fun a b hba => ?_⟩\nhave h1 := ljunggren_p4_param p hp s t U hkey a b hba\nhave h2 := ljunggren p hp a b hba\nhave h3 := G_diff_dvd p hp s t U hU hst a b hba\nexact shape_algebra (p : ℤ) ((p - 1).factorial : ℤ) (((a * p).choose (b * p) : ℕ) : ℤ)\n  ((a.choose b : ℕ) : ℤ) (∑ j ∈ Finset.range b, (s * j + t * j ^ 2 + U * j ^ 3))\n  (∑ j ∈ Finset.range (a - b), (s * j + t * j ^ 2 + U * j ^ 3))\n  (∑ j ∈ Finset.range a, (s * j + t * j ^ 2 + U * j ^ 3)) t\n  ((a : ℤ) * (b : ℤ) * ((a : ℤ) - (b : ℤ))) h1 h2 h3\nIf the final `exact` complains that h3 has the subtraction associated differently, insert\n`have h3' : ... := by linarith [h3]` is not available for dvd: instead reshape with\n`have h3' := h3` and `ring_nf at h3' ⊢`. Keep everything else unchanged."
+ },
+ {
+  "name": "ljunggren_p4_clean",
+  "stmt": "theorem ljunggren_p4_clean (p : ℕ) [Fact p.Prime] (hp : 5 ≤ p) :\n    ∃ t : ℤ, ∀ a b : ℕ, b ≤ a →\n      (p : ℤ) ^ 4 ∣ (((a * p).choose (b * p) : ℕ) : ℤ)\n        - ((a.choose b : ℕ) : ℤ) * (1 - (p : ℤ) ^ 3 * t * ((a : ℤ) * (b : ℤ) * ((a : ℤ) - (b : ℤ))))",
+  "hint": "Divide the shape by (p-1)! using clean_algebra. Steps:\nobtain ⟨t, hsh⟩ := ljunggren_p4_shape p hp\nrefine ⟨t, fun a b hba => ?_⟩\nhave hcop : IsCoprime ((p : ℤ) ^ 4) (((p - 1).factorial : ℤ)) := by\n  have h := coprime_p_factorial p hp\n  have h1 : IsCoprime ((p : ℤ)) (((p - 1).factorial : ℤ)) :=\n    (IsCoprime.pow_left_iff (by norm_num)).mp ((IsCoprime.pow_right_iff (by norm_num)).mp h)\n  exact h1.pow_left\nexact clean_algebra (p : ℤ) ((p - 1).factorial : ℤ) (((a * p).choose (b * p) : ℕ) : ℤ)\n  ((a.choose b : ℕ) : ℤ) t ((a : ℤ) * (b : ℤ) * ((a : ℤ) - (b : ℤ)))\n  (hsh a b hba) (wilson_dvd p) hcop\nNothing else."
+ }
+]

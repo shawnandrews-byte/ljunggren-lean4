@@ -1,0 +1,18 @@
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+
+Copyright 2026 Shawn Andrews
+
+The contents of the paper/ directory -- the LaTeX source paper/main.tex, the
+generated table paper/lemmas_table.tex, and the compiled paper/main.pdf -- are
+licensed under the Creative Commons Attribution 4.0 International License.
+
+You are free to share and adapt this material for any purpose, including
+commercially, provided you give appropriate credit, link to the license, and
+indicate if changes were made.
+
+Full license text: https://creativecommons.org/licenses/by/4.0/legalcode
+Summary:          https://creativecommons.org/licenses/by/4.0/
+
+Everything outside paper/ -- the Lean 4 sources, the generation driver, the
+verification scripts and the run records -- is licensed under the Apache License
+2.0 instead; see LICENSE.

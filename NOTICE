@@ -1,0 +1,21 @@
+Formalization of a mod-p^4 refinement of Ljunggren's congruence in Lean 4
+
+Copyright 2026 Shawn Andrews
+
+Licensed under the Apache License, Version 2.0 (the "License"); you may not use
+these files except in compliance with the License. You may obtain a copy of the
+License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software distributed
+under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR
+CONDITIONS OF ANY KIND, either express or implied.
+
+The paper/ directory is licensed under CC BY 4.0 instead; see LICENSE-PAPER.
+
+This work builds on mathlib4 (https://github.com/leanprover-community/mathlib4),
+which is itself licensed under the Apache License 2.0, at revision
+0c200c9b54fe785fbaeea52be8f47c60245788bc, with Lean toolchain
+leanprover/lean4:v4.37.0-rc2. Mathlib is a dependency and is not redistributed
+here.
