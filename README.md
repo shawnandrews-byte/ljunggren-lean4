@@ -90,11 +90,10 @@ A clean build prints only `#print axioms` lines, each listing exactly
 - `novelty_check.md` -- prior-art search, including sources that could not be read
 - `review_responses.md` -- point-by-point responses to review comments
 
-## Method and authorship
+## Method
 
-Shawn Andrews is the sole author and is responsible for all claims. Two
-language models were used as instruments, and the division is reported in full
-in the paper. A frontier model (Claude Opus) proposed the proof architecture
+Two language models were used as instruments, and the division of labour is
+reported in full in the paper. A frontier model (Claude Opus) proposed the proof architecture
 and wrote all theorem statements, all hints and the driver; a 35-billion-
 parameter open-weights model quantized to about three bits per weight
 (Qwen4-35B-A3B, UD-IQ3_XXS) generated 52 of the 56 proof bodies in the
