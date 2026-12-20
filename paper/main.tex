@@ -650,9 +650,14 @@ ability on goals whose decomposition is not given to it.
 The artifact accompanying this paper comprises the Lean~4 source file, the generation
 driver, every lemma statement together with its hint, the numerical verification
 scripts, and the complete transcript of all \NATT{} model attempts (prompts, replies and
-Lean diagnostics). It is submitted with this paper and will be deposited in a public
-repository with a persistent identifier upon acceptance. The development compiles
-against Mathlib at the commit recorded in the artifact's \texttt{lake-manifest.json}.
+Lean diagnostics). It is publicly available at
+\url{https://github.com/shawnandrews-byte/ljunggren-lean4} and will additionally be
+archived with a persistent identifier. The Lean sources, driver and run records are
+released under the Apache License 2.0; this paper is released under CC BY 4.0. The
+development compiles against Mathlib at revision
+\texttt{0c200c9b54fe785fbaeea52be8f47c60245788bc} with Lean toolchain
+\texttt{leanprover/lean4:v4.37.0-rc2}, both recorded in the artifact's
+\texttt{lake-manifest.json} and \texttt{lean-toolchain}.
 
 \begin{table}[p]\centering\small
 \caption{Every lemma of the development, in file order: attempts to first success
