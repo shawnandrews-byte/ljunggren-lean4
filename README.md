@@ -1,5 +1,7 @@
 # A mod-p^4 refinement of Ljunggren's congruence, formalized in Lean 4
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25436495.svg)](https://doi.org/10.5281/zenodo.25436495)
+
 Machine-checked, against Mathlib, with no `sorry` and no axioms beyond
 `propext`, `Classical.choice`, `Quot.sound`: for every prime `p >= 5` and all
 integers `a >= b >= 0`,
