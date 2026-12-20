@@ -1,7 +1,7 @@
 {
   "title": "A mod-p^4 refinement of Ljunggren's congruence, formalized in Lean 4",
   "upload_type": "software",
-  "creators": [{ "name": "Andrews, Shawn" }],
+  "creators": [{ "name": "Andrews, S." }],
   "license": "Apache-2.0",
   "keywords": [
     "Lean 4", "Mathlib", "interactive theorem proving", "formalization",

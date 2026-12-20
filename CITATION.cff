@@ -5,7 +5,7 @@ message: If you use this work, please cite it as below.
 type: software
 authors:
   - family-names: Andrews
-    given-names: Shawn
+    given-names: S.
 abstract: >-
   A machine-checked refinement of Ljunggren's binomial congruence one p-adic
   order beyond the classical modulus: for every prime p >= 5 and all integers

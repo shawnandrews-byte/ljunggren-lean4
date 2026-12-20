@@ -1,6 +1,6 @@
 Formalization of a mod-p^4 refinement of Ljunggren's congruence in Lean 4
 
-Copyright 2026 Shawn Andrews
+Copyright 2026 S. Andrews
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not use
 these files except in compliance with the License. You may obtain a copy of the
