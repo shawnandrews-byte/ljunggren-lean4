@@ -1,0 +1,390 @@
+/-
+Copyright (c) 2026 Shawn Andrews. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Shawn Andrews
+-/
+import Mathlib.Data.Nat.Choose.Basic
+import Mathlib.Data.Nat.Factorial.BigOperators
+import Mathlib.Data.Nat.Prime.Factorial
+import Mathlib.FieldTheory.Finite.Basic
+import Mathlib.NumberTheory.Harmonic.Bounds
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Positivity
+
+/-!
+# Wolstenholme's theorem
+
+This file proves **Wolstenholme's theorem** (1862): for every prime `p ≥ 5`,
+`p ^ 2` divides the numerator of the harmonic number `H_{p-1}`, and equivalently
+`(2 * p - 1).choose (p - 1) ≡ 1 [MOD p ^ 3]`.
+
+## Main results
+
+* `wolstenholme_harmonic`: `p ^ 2` divides `(harmonic (p - 1)).num` for a prime `p ≥ 5`.
+* `wolstenholme_choose`: `(2 * p - 1).choose (p - 1) ≡ 1 [MOD p ^ 3]` for a prime `p ≥ 5`.
+
+## Implementation notes
+
+The harmonic form is proved first and the binomial form is deduced from it. Writing
+`F x = ∏ k ∈ Finset.range (p - 1), (x + k + 1)`, the harmonic statement is equivalent to
+`p ^ 2` dividing the linear coefficient of `F`, which is reduced to the vanishing of the
+power sum `∑ k ∈ Finset.Ico 1 p, (k : ZMod p)⁻¹ ^ 2` over `ZMod p`. The binomial form then
+follows by evaluating `F` at `p` and comparing with `F 0`, using that `p - 1` is even.
+
+The hypothesis `5 ≤ p` is necessary for the cube: at `p = 3` the congruence holds only
+modulo `p ^ 2`, and at `p = 2` it fails modulo `4`.
+
+## References
+
+* [R. Meštrović, *Wolstenholme's theorem: its generalizations and extensions in the last
+  hundred and fifty years (1862--2012)*][mestrovic2011]
+-/
+
+open Finset
+
+namespace Wolstenholme
+
+theorem sum_sq_zmod (p : ℕ) [Fact p.Prime] (hp : 5 ≤ p) :
+    ∑ x : ZMod p, x ^ 2 = 0 := by
+  apply FiniteField.sum_pow_lt_card_sub_one
+  rw [ZMod.card]; omega
+
+theorem sum_inv_sq_zmod (p : ℕ) [Fact p.Prime] (hp : 5 ≤ p) :
+    ∑ x : ZMod p, (x⁻¹) ^ 2 = 0 := by
+  rw [← sum_sq_zmod p hp]
+  exact Fintype.sum_bijective _ (inv_involutive (G := ZMod p)).bijective
+    (fun x => (x⁻¹) ^ 2) (fun x => x ^ 2) (fun x => rfl)
+
+theorem sum_range_cast_zmod (p : ℕ) [Fact p.Prime] (f : ZMod p → ZMod p) :
+    ∑ k ∈ Finset.range p, f (k : ZMod p) = ∑ x : ZMod p, f x := by
+  apply Finset.sum_nbij' (fun k : ℕ => (k : ZMod p)) (fun x : ZMod p => x.val)
+  · intro k hk
+    simp only [Finset.mem_range] at hk
+    exact Finset.mem_univ _
+  · intro x _
+    exact Finset.mem_range.mpr (ZMod.val_lt x)
+  · intro k hk
+    simp only [Finset.mem_range] at hk
+    exact ZMod.val_cast_of_lt hk
+  · intro x _
+    exact ZMod.natCast_zmod_val x
+  · intro k _
+    rfl
+
+theorem sum_inv_sq_Ico (p : ℕ) [Fact p.Prime] (hp : 5 ≤ p) :
+    ∑ k ∈ Finset.Ico 1 p, ((k : ZMod p))⁻¹ ^ 2 = 0 := by
+  have h1 : ∑ k ∈ Finset.range p, ((k : ZMod p))⁻¹ ^ 2 = ∑ x : ZMod p, (x⁻¹) ^ 2 :=
+    sum_range_cast_zmod p (fun x => (x⁻¹) ^ 2)
+  have h2 : ∑ x : ZMod p, (x⁻¹) ^ 2 = 0 := sum_inv_sq_zmod p hp
+  have h3 : ∑ k ∈ Finset.range p, ((k : ZMod p))⁻¹ ^ 2 = 0 := by rw [h1, h2]
+  have h4 : (1 : ℕ) ≤ p := by omega
+  have h5 : ∑ k ∈ Finset.range 1, ((k : ZMod p))⁻¹ ^ 2 = 0 := by
+    simp
+  have h6 : ∑ k ∈ Finset.range 1, ((k : ZMod p))⁻¹ ^ 2 + ∑ k ∈ Finset.Ico 1 p, ((k : ZMod p))⁻¹ ^ 2 =
+      ∑ k ∈ Finset.range p, ((k : ZMod p))⁻¹ ^ 2 :=
+    Finset.sum_range_add_sum_Ico _ h4
+  rw [h5] at h6
+  simp only [zero_add] at h6
+  rw [h6, h3]
+
+theorem sum_inv_mul_inv_sub_Ico (p : ℕ) [Fact p.Prime] (hp : 5 ≤ p) :
+    ∑ k ∈ Finset.Ico 1 p, ((k : ZMod p))⁻¹ * (((p - k : ℕ) : ZMod p))⁻¹ = 0 := by
+  have h_main : ∑ k ∈ Finset.Ico 1 p, ((k : ZMod p))⁻¹ * (((p - k : ℕ) : ZMod p))⁻¹ =
+      ∑ k ∈ Finset.Ico 1 p, -(((k : ZMod p))⁻¹ ^ 2) := by
+    apply Finset.sum_congr rfl
+    intro k hk
+    have hk1 : 1 ≤ k := (Finset.mem_Ico.mp hk).1
+    have hk2 : k < p := (Finset.mem_Ico.mp hk).2
+    have hsub : ((p - k : ℕ) : ZMod p) = -(k : ZMod p) := by
+      have : (p : ZMod p) = 0 := ZMod.natCast_self p
+      have : ((p - k : ℕ) : ZMod p) = (p : ZMod p) - (k : ZMod p) := by
+        rw [Nat.cast_sub (by omega : k ≤ p)]
+      rw [this, ZMod.natCast_self p, zero_sub]
+    rw [hsub]
+    have hinv : (-(k : ZMod p))⁻¹ = -((k : ZMod p))⁻¹ := by
+      rw [neg_inv]
+    rw [hinv]
+    ring
+  rw [h_main]
+  rw [Finset.sum_neg_distrib]
+  rw [sum_inv_sq_Ico p hp]
+  simp
+
+theorem cast_factorial_div (p k : ℕ) [Fact p.Prime] (hk1 : 1 ≤ k) (hk2 : k < p) :
+    (((p - 1).factorial / k : ℕ) : ZMod p) = ((p - 1).factorial : ZMod p) * ((k : ZMod p))⁻¹ := by
+  have hk_dvd : k ∣ (p - 1).factorial := Nat.dvd_factorial hk1 (by omega)
+  obtain ⟨c, hc⟩ := hk_dvd
+  have hdiv : (p - 1).factorial / k = c := by
+    rw [hc, Nat.mul_div_cancel_left _ (by omega : 0 < k)]
+  have hk_ne_zero : (k : ZMod p) ≠ 0 := by
+    intro h
+    rw [ZMod.natCast_eq_zero_iff] at h
+    have : p ≤ k := Nat.le_of_dvd (by omega) h
+    omega
+  rw [hdiv]
+  have h1 : (c : ZMod p) * (k : ZMod p) = ((p - 1).factorial : ZMod p) := by
+    rw [← Nat.cast_mul, hc, Nat.mul_comm]
+  have h2 : (c : ZMod p) = ((p - 1).factorial : ZMod p) * ((k : ZMod p))⁻¹ := by
+    field_simp [hk_ne_zero]
+    exact h1
+  exact h2
+
+theorem dvd_pair_sum (p : ℕ) [Fact p.Prime] (hp : 5 ≤ p) :
+    p ∣ ∑ k ∈ Finset.Ico 1 p, ((p - 1).factorial / k) * ((p - 1).factorial / (p - k)) := by
+  have h1 : ((∑ k ∈ Finset.Ico 1 p, ((p - 1).factorial / k) * ((p - 1).factorial / (p - k)) : ℕ) : ZMod p) = 0 := by
+    push_cast
+    have h2 : ∀ k ∈ Finset.Ico 1 p,
+        (((p - 1).factorial / k : ℕ) : ZMod p) * (((p - 1).factorial / (p - k) : ℕ) : ZMod p)
+        = ((p - 1).factorial : ZMod p) * ((k : ZMod p))⁻¹ * (((p - 1).factorial : ZMod p) * (((p - k : ℕ) : ZMod p))⁻¹) := by
+      intro k hk
+      have hk1 : 1 ≤ k := Finset.mem_Ico.mp hk |>.1
+      have hk2 : k < p := Finset.mem_Ico.mp hk |>.2
+      have hpk1 : 1 ≤ (p - k : ℕ) := by omega
+      have hpk2 : (p - k : ℕ) < p := by omega
+      rw [cast_factorial_div p k hk1 hk2, cast_factorial_div p (p - k) hpk1 hpk2]
+    rw [Finset.sum_congr rfl h2]
+    have h3 : ∀ k ∈ Finset.Ico 1 p,
+        ((p - 1).factorial : ZMod p) * ((k : ZMod p))⁻¹ * (((p - 1).factorial : ZMod p) * (((p - k : ℕ) : ZMod p))⁻¹)
+        = ((p - 1).factorial : ZMod p) * ((p - 1).factorial : ZMod p) * (((k : ZMod p))⁻¹ * (((p - k : ℕ) : ZMod p))⁻¹) := by
+      intro k _
+      ring
+    rw [Finset.sum_congr rfl h3]
+    rw [← Finset.mul_sum]
+    rw [sum_inv_mul_inv_sub_Ico p hp]
+    ring
+  have h2 : (p : ZMod p) = 0 := ZMod.natCast_self p
+  rw [← ZMod.natCast_eq_zero_iff]
+  exact h1
+
+theorem harmonic_eq_sum_Ico (p : ℕ) (hp : 1 ≤ p) :
+    harmonic (p - 1) = ∑ k ∈ Finset.Ico 1 p, (k : ℚ)⁻¹ := by
+  rw [harmonic_eq_sum_Icc]
+  have h : Finset.Icc 1 (p - 1) = Finset.Ico 1 p := by
+    ext k
+    simp only [Finset.mem_Icc, Finset.mem_Ico]
+    omega
+  rw [h]
+
+theorem sum_inv_reflect (p : ℕ) :
+    ∑ k ∈ Finset.Ico 1 p, (k : ℚ)⁻¹ = ∑ k ∈ Finset.Ico 1 p, ((p - k : ℕ) : ℚ)⁻¹ := by
+  apply Finset.sum_nbij' (fun k => p - k) (fun k => p - k)
+  · intro k hk
+    simp only [Finset.mem_Ico] at hk ⊢
+    omega
+  · intro k hk
+    simp only [Finset.mem_Ico] at hk ⊢
+    omega
+  · intro k hk
+    simp only [Finset.mem_Ico] at hk
+    show p - (p - k) = k
+    omega
+  · intro k hk
+    simp only [Finset.mem_Ico] at hk
+    show p - (p - k) = k
+    omega
+  · intro k hk
+    simp only [Finset.mem_Ico] at hk
+    have h : p - (p - k) = k := by omega
+    simp only [h]
+
+theorem two_mul_harmonic (p : ℕ) (hp : 1 ≤ p) :
+    2 * harmonic (p - 1) = ∑ k ∈ Finset.Ico 1 p, (p : ℚ) / ((k : ℚ) * ((p - k : ℕ) : ℚ)) := by
+  have h1 : harmonic (p - 1) = ∑ k ∈ Finset.Ico 1 p, (k : ℚ)⁻¹ := harmonic_eq_sum_Ico p hp
+  have h2 : ∑ k ∈ Finset.Ico 1 p, (k : ℚ)⁻¹ = ∑ k ∈ Finset.Ico 1 p, ((p - k : ℕ) : ℚ)⁻¹ := sum_inv_reflect p
+  have h3 : harmonic (p - 1) = ∑ k ∈ Finset.Ico 1 p, ((p - k : ℕ) : ℚ)⁻¹ := h1.trans h2
+  have h4 : 2 * harmonic (p - 1) = harmonic (p - 1) + harmonic (p - 1) := by ring
+  rw [h4, congrArg₂ (· + ·) h1 h3, ← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro k hk
+  simp only [Finset.mem_Ico] at hk
+  obtain ⟨hk1, hk2⟩ := hk
+  have hk0 : (k : ℚ) ≠ 0 := by exact_mod_cast Nat.ne_of_gt hk1
+  have hsub_le : k ≤ p := by omega
+  have hs : ((p - k : ℕ) : ℚ) = (p : ℚ) - (k : ℚ) := by
+    rw [Nat.cast_sub hsub_le]
+  have hpk : (p : ℚ) - (k : ℚ) ≠ 0 := by
+    rw [← hs]
+    have : (p - k : ℕ) ≠ 0 := by omega
+    exact_mod_cast this
+  have hsum : ((p - k : ℕ) : ℚ) + (k : ℚ) = (p : ℚ) := by
+    rw [hs]; ring
+  field_simp [hk0, hpk]
+  rw [← hsum]
+
+theorem factorial_sq_mul_harmonic (p : ℕ) (hp : 1 ≤ p) :
+    (2 * ((p - 1).factorial : ℚ) ^ 2) * harmonic (p - 1) =
+      (p : ℚ) * ((∑ k ∈ Finset.Ico 1 p, ((p - 1).factorial / k) * ((p - 1).factorial / (p - k)) : ℕ) : ℚ) := by
+  have h1 : 2 * ((p - 1).factorial : ℚ) ^ 2 * harmonic (p - 1) =
+      ((p - 1).factorial : ℚ) ^ 2 * (2 * harmonic (p - 1)) := by ring
+  rw [h1, two_mul_harmonic p hp, Nat.cast_sum, Finset.mul_sum, Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro k hk
+  simp only [Finset.mem_Ico] at hk
+  have hk1 : 1 ≤ k := hk.1
+  have hk2 : k < p := hk.2
+  have hp1 : 1 ≤ p - k := by omega
+  have hkp : p - k ≤ p := by omega
+  have hdvd1 : k ∣ (p - 1).factorial := Nat.dvd_factorial (by omega) (by omega)
+  have hdvd2 : (p - k) ∣ (p - 1).factorial := Nat.dvd_factorial (by omega) (by omega)
+  have hne1 : (k : ℚ) ≠ 0 := by exact_mod_cast Nat.ne_of_gt hk1
+  have hne2 : ((p - k : ℕ) : ℚ) ≠ 0 := by exact_mod_cast Nat.ne_of_gt (by omega : 0 < p - k)
+  rw [Nat.cast_mul, Nat.cast_div hdvd1 (by exact_mod_cast (Nat.ne_of_gt hk1)),
+    Nat.cast_div hdvd2 (by exact_mod_cast (Nat.ne_of_gt (by omega : 0 < p - k)))]
+  ring
+
+theorem dvd_num_of_mul_eq (q : ℚ) (D n t : ℤ) (h : (D : ℚ) * q = (n : ℚ) * (t : ℚ)) (hc : IsCoprime n D) :
+    n ∣ q.num := by
+  have h1 : (D : ℚ) * q.num = (n : ℚ) * (t : ℚ) * q.den := by
+    have h2 : (D : ℚ) * (q * q.den) = (n : ℚ) * (t : ℚ) * q.den := by
+      rw [← mul_assoc, h, mul_assoc]
+    have h3 : q * q.den = q.num := by
+      exact_mod_cast Rat.mul_den_eq_num q
+    rw [h3] at h2
+    exact h2
+  have h4 : D * q.num = n * t * q.den := by exact_mod_cast h1
+  have h5 : n ∣ D * q.num := by
+    rw [h4]
+    exact ⟨t * q.den, by ring⟩
+  exact hc.dvd_of_dvd_mul_left h5
+
+theorem coprime_sq_two_factorial (p : ℕ) [Fact p.Prime] (hp : 5 ≤ p) :
+    IsCoprime ((p : ℤ) ^ 2) (2 * ((p - 1).factorial : ℤ) ^ 2) := by
+  have hprime : p.Prime := Fact.out
+  have h2 : Nat.Coprime p 2 :=
+    (Nat.Prime.coprime_iff_not_dvd hprime).mpr (by
+      intro h; have := Nat.le_of_dvd (by omega) h; omega)
+  have hF : Nat.Coprime p (p - 1).factorial :=
+    (Nat.Prime.coprime_iff_not_dvd hprime).mpr (by
+      intro h; have := hprime.dvd_factorial.mp h; omega)
+  have h1 : IsCoprime (p : ℤ) (2 : ℤ) :=
+    Int.isCoprime_iff_gcd_eq_one.mpr (by exact_mod_cast h2)
+  have h2' : IsCoprime (p : ℤ) ((p - 1).factorial : ℤ) :=
+    Int.isCoprime_iff_gcd_eq_one.mpr (by exact_mod_cast hF)
+  exact IsCoprime.pow_left (IsCoprime.mul_right h1 (IsCoprime.pow_right h2'))
+
+theorem harmonic_key (p : ℕ) [Fact p.Prime] (hp : 5 ≤ p) :
+    ∃ t : ℤ, ((2 * ((p - 1).factorial : ℤ) ^ 2 : ℤ) : ℚ) * harmonic (p - 1) = (((p : ℤ) ^ 2 : ℤ) : ℚ) * (t : ℚ) := by
+  obtain ⟨t, ht⟩ := dvd_pair_sum p hp
+  have h := factorial_sq_mul_harmonic p (by omega)
+  rw [ht] at h
+  refine ⟨(t : ℤ), ?_⟩
+  push_cast at h ⊢
+  rw [h]; ring
+
+theorem wolstenholme_harmonic (p : ℕ) [Fact p.Prime] (hp : 5 ≤ p) :
+    (p : ℤ) ^ 2 ∣ (harmonic (p - 1)).num := by
+  obtain ⟨t, ht⟩ := harmonic_key p hp
+  exact dvd_num_of_mul_eq _ _ _ t ht (coprime_sq_two_factorial p hp)
+
+theorem prod_expand (n : ℕ) :
+    ∃ a b : ℤ, (a : ℚ) = (n.factorial : ℚ) * harmonic n ∧
+      ∀ x : ℤ, ∃ c : ℤ, ∏ k ∈ Finset.range n, (x + ((k : ℤ) + 1)) = (n.factorial : ℤ) + a * x + b * x ^ 2 + c * x ^ 3 := by
+  induction n with
+  | zero => exact ⟨0, 0, by simp, fun x => ⟨0, by simp⟩⟩
+  | succ n ih =>
+    obtain ⟨a, b, ha, h⟩ := ih
+    refine ⟨(n.factorial : ℤ) + (n + 1) * a, a + (n + 1) * b, ?_, ?_⟩
+    · push_cast
+      rw [ha, harmonic_succ, Nat.factorial_succ]
+      push_cast
+      have hn : (n : ℚ) + 1 ≠ 0 := by positivity
+      field_simp
+      ring
+    · intro x
+      obtain ⟨c, hc⟩ := h x
+      refine ⟨b + (n + 1) * c + x * c, ?_⟩
+      rw [Finset.prod_range_succ, hc, Nat.factorial_succ]
+      push_cast
+      ring
+
+theorem prod_neg_reflect (n : ℕ) (hn : Even n) :
+    ∏ k ∈ Finset.range n, (-((n : ℤ) + 1) + ((k : ℤ) + 1)) = (n.factorial : ℤ) := by
+  rw [← Finset.prod_range_reflect]
+  have h1 : ∏ j ∈ Finset.range n, (-((n : ℤ) + 1) + (((n - 1 - j : ℕ) : ℤ) + 1)) =
+      ∏ j ∈ Finset.range n, (-1 : ℤ) * ((j : ℤ) + 1) := by
+    apply Finset.prod_congr rfl
+    intro j hj
+    have hj' := Finset.mem_range.mp hj
+    have e : ((n - 1 - j : ℕ) : ℤ) = (n : ℤ) - 1 - (j : ℤ) := by omega
+    rw [e]
+    ring
+  rw [h1, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_range]
+  rw [hn.neg_one_pow, one_mul]
+  rw [← Finset.prod_range_add_one_eq_factorial]
+  push_cast
+  rfl
+
+theorem sq_dvd_linear_coeff (p : ℕ) [Fact p.Prime] (hp : 5 ≤ p) (a : ℤ)
+    (ha : (a : ℚ) = ((p - 1).factorial : ℚ) * harmonic (p - 1)) : (p : ℤ) ^ 2 ∣ a := by
+  obtain ⟨t, ht⟩ := harmonic_key p hp
+  have h : (2 * ((p - 1).factorial : ℤ) ^ 2) * a = (p : ℤ) ^ 2 * (t * ((p - 1).factorial : ℤ)) := by
+    have h' : (((2 * ((p - 1).factorial : ℤ) ^ 2) * a : ℤ) : ℚ) =
+        (((p : ℤ) ^ 2 * (t * ((p - 1).factorial : ℤ)) : ℤ) : ℚ) := by
+      push_cast at ht ⊢
+      rw [ha]
+      linear_combination ((p - 1).factorial : ℚ) * ht
+    exact_mod_cast h'
+  exact (coprime_sq_two_factorial p hp).dvd_of_dvd_mul_left ⟨_, h⟩
+
+theorem cube_dvd_prod_sub (p : ℕ) [Fact p.Prime] (hp : 5 ≤ p) :
+    (p : ℤ) ^ 3 ∣ ∏ k ∈ Finset.range (p - 1), ((p : ℤ) + ((k : ℤ) + 1)) - ((p - 1).factorial : ℤ) := by
+  obtain ⟨a, b, ha, h⟩ := prod_expand (p - 1)
+  obtain ⟨s, hs⟩ := sq_dvd_linear_coeff p hp a ha
+  obtain ⟨c, hc⟩ := h p
+  obtain ⟨d, hd⟩ := h (-(p : ℤ))
+  have hev : Even (p - 1) := (Fact.out : p.Prime).even_sub_one (by omega)
+  have hr := prod_neg_reflect (p - 1) hev
+  have e : ((p - 1 : ℕ) : ℤ) + 1 = p := by omega
+  rw [e] at hr
+  rw [hr] at hd
+  refine ⟨2 * s + c + d, ?_⟩
+  rw [hc]
+  linear_combination 2 * (p : ℤ) * hs - hd
+
+theorem prod_eq_factorial_mul_choose (p : ℕ) (hp : 1 ≤ p) :
+    ∏ k ∈ Finset.range (p - 1), ((p : ℤ) + ((k : ℤ) + 1)) = ((p - 1).factorial : ℤ) * ((2 * p - 1).choose (p - 1) : ℤ) := by
+  have h1 := Nat.ascFactorial_eq_factorial_mul_choose p (p - 1)
+  have h2 := Nat.ascFactorial_eq_prod_range (p + 1) (p - 1)
+  have e : p + (p - 1) = 2 * p - 1 := by omega
+  rw [e] at h1
+  have h3 := h2.symm.trans h1
+  have h4 : ((∏ i ∈ Finset.range (p - 1), (p + 1 + i) : ℕ) : ℤ) = (((p - 1).factorial * (2 * p - 1).choose (p - 1) : ℕ) : ℤ) := congrArg _ h3
+  push_cast at h4
+  rw [← h4]
+  exact Finset.prod_congr rfl (fun k _ => by ring)
+
+theorem wolstenholme_choose_int (p : ℕ) [Fact p.Prime] (hp : 5 ≤ p) :
+    (p : ℤ) ^ 3 ∣ ((2 * p - 1).choose (p - 1) : ℤ) - 1 := by
+  have h := cube_dvd_prod_sub p hp
+  rw [prod_eq_factorial_mul_choose p (by omega)] at h
+  have h' : (p : ℤ) ^ 3 ∣ ((p - 1).factorial : ℤ) * (((2 * p - 1).choose (p - 1) : ℤ) - 1) := by
+    rw [mul_sub, mul_one]; exact h
+  have hc := coprime_sq_two_factorial p hp
+  have h1 : IsCoprime (p : ℤ) (2 * ((p - 1).factorial : ℤ) ^ 2) :=
+    (IsCoprime.pow_left_iff (by norm_num)).mp hc
+  have h2 : IsCoprime (p : ℤ) ((p - 1).factorial : ℤ) :=
+    h1.of_isCoprime_of_dvd_right ⟨2 * ((p - 1).factorial : ℤ), by ring⟩
+  exact (IsCoprime.pow_left h2).dvd_of_dvd_mul_left h'
+
+end Wolstenholme
+
+/-- **Wolstenholme's theorem**, harmonic form: for a prime `p ≥ 5`, the square `p ^ 2`
+divides the numerator of the harmonic number `H_{p-1}`. -/
+theorem wolstenholme_harmonic (p : ℕ) [Fact p.Prime] (hp : 5 ≤ p) :
+    (p : ℤ) ^ 2 ∣ (harmonic (p - 1)).num :=
+  Wolstenholme.wolstenholme_harmonic p hp
+
+/-- **Wolstenholme's theorem**, binomial form: for a prime `p ≥ 5`,
+`(2 * p - 1).choose (p - 1) ≡ 1 [MOD p ^ 3]`. -/
+theorem wolstenholme_choose (p : ℕ) [Fact p.Prime] (hp : 5 ≤ p) :
+    (2 * p - 1).choose (p - 1) ≡ 1 [MOD p ^ 3] := by
+  have h1 : 1 ≤ (2 * p - 1).choose (p - 1) := Nat.choose_pos (by omega)
+  have hz := Wolstenholme.wolstenholme_choose_int p hp
+  refine Nat.ModEq.symm ((Nat.modEq_iff_dvd' h1).mpr ?_)
+  have hint : ((p ^ 3 : ℕ) : ℤ) ∣ ((((2 * p - 1).choose (p - 1) : ℕ) : ℤ) - 1) := by
+    push_cast
+    exact_mod_cast hz
+  have : ((p ^ 3 : ℕ) : ℤ) ∣ (((2 * p - 1).choose (p - 1) - 1 : ℕ) : ℤ) := by
+    rwa [Nat.cast_sub h1, Nat.cast_one]
+  exact_mod_cast this

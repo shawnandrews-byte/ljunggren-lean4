@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+title: >-
+  A mod-p^4 refinement of Ljunggren's congruence, formalized in Lean 4
+message: If you use this work, please cite it as below.
+type: software
+authors:
+  - family-names: Andrews
+    given-names: Shawn
+abstract: >-
+  A machine-checked refinement of Ljunggren's binomial congruence one p-adic
+  order beyond the classical modulus: for every prime p >= 5 and all integers
+  a >= b >= 0, C(ap, bp) = C(a, b) * (1 - tau_p * a*b*(a-b) * p^3) mod p^4,
+  where tau_p is the quadratic coefficient of the shifted factorial
+  prod_{k=1}^{p-1} (x + k) divided by p. The statement and proof are
+  Bernoulli-free and use no part of Mathlib's Bernoulli development. Includes
+  the mod-p^3 substrate (not claimed as novel), a reduction of the Bernoulli
+  form to one classical input, and a case study of proof-body generation by a
+  quantized open-weights language model under Lean kernel feedback.
+keywords:
+  - Lean 4
+  - Mathlib
+  - interactive theorem proving
+  - formalization
+  - supercongruences
+  - Wolstenholme's theorem
+  - Ljunggren's congruence
+  - binomial coefficients
+license: Apache-2.0
+license-url: https://www.apache.org/licenses/LICENSE-2.0
